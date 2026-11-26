@@ -1,21 +1,17 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { toDataURL } from 'qrcode';
+import { Component, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { mensajeDe } from '../../core/http/api-error';
-import { Configurar2faResponse } from '../../core/models';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
-import { CodigoComponent } from '../../shared/codigo.component';
 import { IconComponent } from '../../shared/icon.component';
 
-type Modo = 'reposo' | 'configurando' | 'desactivando';
-
 /**
- * Perfil + verificación en dos pasos (TOTP):
- *  configurar → muestra QR/clave → activar (con un código válido) | desactivar (con un código válido).
+ * Perfil + verificación en dos pasos por correo:
+ * activada, al iniciar sesión se envía un código de 6 dígitos al correo del usuario.
  */
 @Component({
   selector: 'app-cuenta',
-  imports: [IconComponent, CodigoComponent],
+  imports: [IconComponent],
   template: `
     <section class="container page page-estrecha">
       <header class="page-head"><h1>Mi cuenta</h1></header>
@@ -37,63 +33,26 @@ type Modo = 'reposo' | 'configurando' | 'desactivando';
             <span class="spacer"></span>
             <span class="badge" [class.badge-ok]="u.dosFactores" [class.badge-neutral]="!u.dosFactores">{{ u.dosFactores ? 'Activada' : 'Desactivada' }}</span>
           </div>
-          <p class="muted">Al ingresar te pediremos, además de tu contraseña, un código de 6 dígitos de tu app autenticadora (Google Authenticator o Microsoft Authenticator).</p>
+          <p class="muted">Al ingresar te enviaremos, además de pedir tu contraseña, un código de 6 dígitos a tu correo <strong>{{ u.email }}</strong>.</p>
 
-          @if (!u.dosFactores && u.rol === 'ADMIN' && modo() === 'reposo') {
+          @if (!u.dosFactores && u.rol === 'ADMIN') {
             <div class="alert alert-warn"><app-icon name="alert-triangle" [size]="18" /><div>Como administrador, te recomendamos activarla: tu cuenta gestiona pagos y datos de estudiantes.</div></div>
           }
           @if (error()) {
             <div class="alert alert-bad" role="alert"><app-icon name="alert-circle" [size]="18" /><div>{{ error() }}</div></div>
           }
 
-          @switch (modo()) {
-            @case ('reposo') {
-              <div class="row">
-                @if (u.dosFactores) {
-                  <button type="button" class="btn btn-ghost" (click)="iniciarDesactivacion()">Desactivar</button>
-                } @else {
-                  <button type="button" class="btn btn-brand" [disabled]="trabajando()" (click)="iniciarConfiguracion()">
-                    @if (trabajando()) { <span class="spinner"></span> } <app-icon name="smartphone" [size]="16" /> Activar verificación
-                  </button>
-                }
-              </div>
+          <div class="row">
+            @if (u.dosFactores) {
+              <button type="button" class="btn btn-ghost" [disabled]="trabajando()" (click)="desactivar()">
+                @if (trabajando()) { <span class="spinner"></span> } Desactivar
+              </button>
+            } @else {
+              <button type="button" class="btn btn-brand" [disabled]="trabajando()" (click)="activar()">
+                @if (trabajando()) { <span class="spinner"></span> } <app-icon name="mail" [size]="16" /> Activar verificación
+              </button>
             }
-            @case ('configurando') {
-              <ol class="pasos-lista">
-                <li><strong>Escanea el código QR</strong> con tu app autenticadora.</li>
-              </ol>
-              <div class="qr-bloque">
-                @if (qr()) { <img class="qr" [src]="qr()" width="200" height="200" alt="Código QR para configurar la verificación en dos pasos" /> }
-                <div class="stack">
-                  <p class="small muted">¿No puedes escanear? Escribe esta clave en la app (tipo: basada en tiempo):</p>
-                  <p class="clave mono">{{ claveFormateada() }}</p>
-                  <button type="button" class="btn btn-ghost btn-sm" (click)="copiarClave()">
-                    <app-icon [name]="copiado() ? 'check' : 'copy'" [size]="16" /> {{ copiado() ? 'Copiada' : 'Copiar clave' }}
-                  </button>
-                </div>
-              </div>
-              <ol class="pasos-lista" start="2">
-                <li><strong>Ingresa el código de 6 dígitos</strong> que muestra la app para confirmar que quedó bien configurada.</li>
-              </ol>
-              <app-codigo [(valor)]="codigo" [autoenfocar]="true" [deshabilitado]="trabajando()" (completo)="activar($event)" />
-              <div class="row">
-                <button type="button" class="btn btn-brand" [disabled]="trabajando() || codigo().length !== 6" (click)="activar(codigo())">
-                  @if (trabajando()) { <span class="spinner"></span> } Activar
-                </button>
-                <button type="button" class="btn btn-ghost" (click)="cancelar()">Cancelar</button>
-              </div>
-            }
-            @case ('desactivando') {
-              <p>Para desactivarla, ingresa un código actual de tu app autenticadora.</p>
-              <app-codigo [(valor)]="codigo" [autoenfocar]="true" [deshabilitado]="trabajando()" (completo)="desactivar($event)" />
-              <div class="row">
-                <button type="button" class="btn btn-danger" [disabled]="trabajando() || codigo().length !== 6" (click)="desactivar(codigo())">
-                  @if (trabajando()) { <span class="spinner"></span> } Desactivar
-                </button>
-                <button type="button" class="btn btn-ghost" (click)="cancelar()">Cancelar</button>
-              </div>
-            }
-          }
+          </div>
         </div>
       }
     </section>
@@ -102,107 +61,53 @@ type Modo = 'reposo' | 'configurando' | 'desactivando';
 export class CuentaComponent {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
 
   protected readonly usuario = this.auth.usuario;
-  protected readonly modo = signal<Modo>('reposo');
-  protected readonly config = signal<Configurar2faResponse | null>(null);
-  protected readonly qr = signal<string | null>(null);
-  protected readonly codigo = signal('');
   protected readonly trabajando = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly copiado = signal(false);
-
-  protected readonly claveFormateada = computed(() => (this.config()?.secreto ?? '').replace(/(.{4})/g, '$1 ').trim());
 
   constructor() {
     // Sincroniza el estado real del 2FA con el servidor (la sesión guardada puede estar desactualizada)
     this.auth.perfil().subscribe({ error: () => undefined });
   }
 
-  protected iniciarConfiguracion(): void {
-    this.trabajando.set(true);
-    this.error.set(null);
-    this.auth.configurar2fa().subscribe({
-      next: async (c) => {
-        this.config.set(c);
-        try {
-          this.qr.set(await toDataURL(c.otpauthUri, { width: 200, margin: 1, errorCorrectionLevel: 'M' }));
-        } catch {
-          this.qr.set(null); // queda la clave escrita como alternativa
-        }
-        this.codigo.set('');
-        this.modo.set('configurando');
-        this.trabajando.set(false);
-      },
-      error: (e: unknown) => {
-        this.trabajando.set(false);
-        this.error.set(mensajeDe(e));
-      },
+  protected async activar(): Promise<void> {
+    const u = this.usuario();
+    if (!u || this.trabajando()) return;
+    const ok = await this.confirm.preguntar({
+      titulo: 'Activar verificación en dos pasos',
+      mensaje: `Cada vez que inicies sesión te enviaremos un código a ${u.email}. Necesitarás acceso a ese correo para ingresar.`,
+      confirmar: 'Activar',
     });
+    if (!ok) return;
+    this.cambiar(this.auth.activar2fa(), 'Verificación en dos pasos activada.');
   }
 
-  protected activar(codigo: string): void {
-    if (codigo.length !== 6 || this.trabajando()) return;
+  protected async desactivar(): Promise<void> {
+    if (this.trabajando()) return;
+    const ok = await this.confirm.preguntar({
+      titulo: 'Desactivar verificación en dos pasos',
+      mensaje: 'Tu cuenta quedará protegida solo con tu contraseña.',
+      confirmar: 'Desactivar',
+      peligro: true,
+    });
+    if (!ok) return;
+    this.cambiar(this.auth.desactivar2fa(), 'Verificación en dos pasos desactivada.');
+  }
+
+  private cambiar(llamada: ReturnType<AuthService['activar2fa']>, mensaje: string): void {
     this.trabajando.set(true);
     this.error.set(null);
-    this.auth.activar2fa(codigo).subscribe({
+    llamada.subscribe({
       next: () => {
-        this.toast.exito('Verificación en dos pasos activada.');
-        this.terminar();
+        this.toast.exito(mensaje);
+        this.trabajando.set(false);
       },
       error: (e: unknown) => {
         this.trabajando.set(false);
-        this.codigo.set('');
         this.error.set(mensajeDe(e));
       },
     });
-  }
-
-  protected iniciarDesactivacion(): void {
-    this.error.set(null);
-    this.codigo.set('');
-    this.modo.set('desactivando');
-  }
-
-  protected desactivar(codigo: string): void {
-    if (codigo.length !== 6 || this.trabajando()) return;
-    this.trabajando.set(true);
-    this.error.set(null);
-    this.auth.desactivar2fa(codigo).subscribe({
-      next: () => {
-        this.toast.info('Verificación en dos pasos desactivada.');
-        this.terminar();
-      },
-      error: (e: unknown) => {
-        this.trabajando.set(false);
-        this.codigo.set('');
-        this.error.set(mensajeDe(e));
-      },
-    });
-  }
-
-  protected cancelar(): void {
-    this.terminar();
-  }
-
-  protected async copiarClave(): Promise<void> {
-    const clave = this.config()?.secreto;
-    if (!clave) return;
-    try {
-      await navigator.clipboard.writeText(clave);
-      this.copiado.set(true);
-      setTimeout(() => this.copiado.set(false), 2000);
-    } catch {
-      this.toast.info('No pudimos copiarla automáticamente. Selecciónala y cópiala a mano.');
-    }
-  }
-
-  private terminar(): void {
-    this.modo.set('reposo');
-    this.config.set(null);
-    this.qr.set(null);
-    this.codigo.set('');
-    this.error.set(null);
-    this.trabajando.set(false);
   }
 }

@@ -31,7 +31,7 @@ app:
 mercadopago:
   # real = llama a la API de Mercado Pago (SDK oficial) | mock = simula (desarrollo sin credenciales)
   modo: ${MP_MODO:mock}
-  access-token: ${MP_ACCESS_TOKEN:}          # TEST-xxxx (sandbox) o APP_USR-xxxx (produccion). NUNCA en el repositorio
+  access-token: APP_USR-3829201117600689-111521-3035ed38de7ced282e89be8609a3c354-3849644946          # TEST-xxxx (sandbox) o APP_USR-xxxx (produccion). NUNCA en el repositorio
   webhook-secret: ${MP_WEBHOOK_SECRET:}      # "Clave secreta" de Tus integraciones > Webhooks (obligatoria con MP_MODO=real)
   # URL publica del GATEWAY: ahi enviara Mercado Pago los webhooks (ngrok en desarrollo)
   url-publica: ${PUBLIC_URL:http://localhost:8080}

@@ -16,7 +16,7 @@ import { GatewayStatusService } from './gateway-status.service';
  * así que un token vencido en localStorage rompería el catálogo si lo enviáramos.
  */
 const PUBLICAS: { metodo: string; ruta: RegExp }[] = [
-  { metodo: 'POST', ruta: /^\/api\/auth\/(registro|login|2fa\/verificar)$/ },
+  { metodo: 'POST', ruta: /^\/api\/auth\/(registro|login|2fa\/(verificar|reenviar))$/ },
   { metodo: 'GET', ruta: /^\/api\/cursos(\/\d+)?$/ },
 ];
 

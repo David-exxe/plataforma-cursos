@@ -10,9 +10,10 @@ import { errorDeCampo } from '../../shared/forms';
 import { IconComponent } from '../../shared/icon.component';
 
 /**
- * Login en dos pasos cuando el usuario tiene 2FA:
- *  1) POST /api/auth/login            → { requiere2fa, tokenTemporal (5 min) }
+ * Login en dos pasos cuando el usuario tiene 2FA (código de 6 dígitos por correo):
+ *  1) POST /api/auth/login            → envía el código al correo y responde { requiere2fa, tokenTemporal (5 min) }
  *  2) POST /api/auth/2fa/verificar    → JWT real
+ *  (opcional) POST /api/auth/2fa/reenviar → nuevo código y nuevo token temporal
  */
 @Component({
   selector: 'app-login',
@@ -20,10 +21,13 @@ import { IconComponent } from '../../shared/icon.component';
   template: `
     <app-auth-layout
       [titulo]="paso() === 'credenciales' ? 'Ingresa a tu cuenta' : 'Verificación en dos pasos'"
-      [subtitulo]="paso() === 'credenciales' ? 'Usa el correo con el que te registraste.' : 'Abre tu app autenticadora (Google Authenticator, Microsoft Authenticator) e ingresa el código de 6 dígitos.'">
+      [subtitulo]="paso() === 'credenciales' ? 'Usa el correo con el que te registraste.' : 'Te enviamos un código de verificación de 6 dígitos a ' + correo() + '. Revisa tu bandeja de entrada (y el spam).'">
 
       @if (auth.sesionExpirada() && paso() === 'credenciales') {
         <div class="alert alert-info" role="status"><app-icon name="info" [size]="18" /><div>Tu sesión expiró. Ingresa de nuevo para continuar.</div></div>
+      }
+      @if (aviso() && paso() === 'codigo') {
+        <div class="alert alert-info" role="status"><app-icon name="mail" [size]="18" /><div>{{ aviso() }}</div></div>
       }
       @if (error()) {
         <div class="alert alert-bad" role="alert"><app-icon name="alert-circle" [size]="18" /><div>{{ error() }}</div></div>
@@ -61,7 +65,7 @@ import { IconComponent } from '../../shared/icon.component';
           <div class="field">
             <span class="label">Código de verificación</span>
             <app-codigo [(valor)]="codigo" [autoenfocar]="true" [deshabilitado]="enviando()" (completo)="verificar($event)" />
-            <span class="hint">El código vence en <strong class="num">{{ tiempo() }}</strong>. Cambia cada 30 segundos.</span>
+            <span class="hint">El código vence en <strong class="num">{{ tiempo() }}</strong>.</span>
           </div>
           @if (fallos2fa() >= 3) {
             <div class="alert alert-warn" role="status">
@@ -71,6 +75,9 @@ import { IconComponent } from '../../shared/icon.component';
           }
           <button type="button" class="btn btn-brand btn-block" [disabled]="enviando() || codigo().length !== 6" (click)="verificar(codigo())">
             @if (enviando()) { <span class="spinner"></span> } Verificar y entrar
+          </button>
+          <button type="button" class="btn btn-ghost btn-block" [disabled]="enviando() || espera() > 0" (click)="reenviar()">
+            {{ espera() > 0 ? 'Reenviar código (' + espera() + ' s)' : 'Reenviar código' }}
           </button>
           <button type="button" class="btn btn-ghost btn-block" (click)="volver()">Volver</button>
         </div>
@@ -95,6 +102,10 @@ export class LoginComponent {
   protected readonly verClave = signal(false);
   protected readonly codigo = signal('');
   protected readonly fallos2fa = signal(0);
+  protected readonly correo = signal('tu correo');
+  protected readonly aviso = signal<string | null>(null);
+  /** Segundos que faltan para poder pedir otro código (el servidor también lo exige). */
+  protected readonly espera = signal(0);
   private readonly segundos = signal(0);
   protected readonly tiempo = computed(() => {
     const s = Math.max(0, this.segundos());
@@ -123,7 +134,7 @@ export class LoginComponent {
     this.auth.login({ email: v.email.trim(), password: v.password }).subscribe({
       next: (r) => {
         this.enviando.set(false);
-        if (r.requiere2fa && r.tokenTemporal) this.pedirCodigo(r.tokenTemporal, r.expiraEnSegundos);
+        if (r.requiere2fa && r.tokenTemporal) this.pedirCodigo(r.tokenTemporal, r.expiraEnSegundos, r.correoEnmascarado);
         else this.entrar();
       },
       error: (e: unknown) => {
@@ -154,24 +165,51 @@ export class LoginComponent {
     });
   }
 
+  protected reenviar(): void {
+    if (this.enviando() || this.espera() > 0) return;
+    this.enviando.set(true);
+    this.error.set(null);
+    this.aviso.set(null);
+    this.auth.reenviar2fa(this.tokenTemporal).subscribe({
+      next: (r) => {
+        this.enviando.set(false);
+        if (!r.tokenTemporal) return;
+        this.pedirCodigo(r.tokenTemporal, r.expiraEnSegundos, r.correoEnmascarado);
+        this.aviso.set('Te enviamos un código nuevo. El anterior ya no sirve.');
+      },
+      error: (e: unknown) => {
+        this.enviando.set(false);
+        const msg = mensajeDe(e);
+        if (e instanceof ApiError && e.estado === 401 && msg.includes('venció')) this.volver(msg);
+        else this.error.set(msg);
+      },
+    });
+  }
+
   protected volver(mensaje?: string): void {
     this.detenerReloj();
     this.paso.set('credenciales');
     this.codigo.set('');
     this.tokenTemporal = '';
     this.fallos2fa.set(0);
+    this.espera.set(0);
+    this.aviso.set(null);
     this.error.set(mensaje ?? null);
   }
 
-  private pedirCodigo(tokenTemporal: string, expiraEnSegundos: number): void {
+  private pedirCodigo(tokenTemporal: string, expiraEnSegundos: number, correoEnmascarado: string | null): void {
     this.tokenTemporal = tokenTemporal;
+    this.correo.set(correoEnmascarado ?? 'tu correo');
+    this.aviso.set(null);
     this.codigo.set('');
     this.fallos2fa.set(0);
+    this.espera.set(30);
     this.segundos.set(expiraEnSegundos);
     this.paso.set('codigo');
     this.detenerReloj();
     this.reloj = setInterval(() => {
       this.segundos.update((s) => s - 1);
+      if (this.espera() > 0) this.espera.update((n) => n - 1);
       if (this.segundos() <= 0) this.volver('El tiempo para ingresar el código venció. Inicia sesión de nuevo.');
     }, 1000);
   }

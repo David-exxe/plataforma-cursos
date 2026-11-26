@@ -31,7 +31,7 @@ export interface LoginRequest {
   password: string;
 }
 
-/** requiere2fa = true → hay que pedir el código y llamar a /2fa/verificar con tokenTemporal. */
+/** requiere2fa = true → el código ya se envió al correo: hay que pedirlo y llamar a /2fa/verificar con tokenTemporal. */
 export interface LoginResponse {
   requiere2fa: boolean;
   accessToken: string | null;
@@ -39,11 +39,8 @@ export interface LoginResponse {
   tipo: string | null;
   expiraEnSegundos: number;
   usuario: Usuario | null;
-}
-
-export interface Configurar2faResponse {
-  secreto: string;
-  otpauthUri: string;
+  /** Solo con requiere2fa: correo al que se envió el código, ej. "j***@mail.com". */
+  correoEnmascarado: string | null;
 }
 
 /* ---------- matricula-service: cursos ---------- */

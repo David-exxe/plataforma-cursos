@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Configurar2faResponse, LoginRequest, LoginResponse, RegistroRequest, Usuario } from '../models';
+import { LoginRequest, LoginResponse, RegistroRequest, Usuario } from '../models';
 
 interface Sesion {
   token: string;
@@ -13,7 +13,7 @@ interface Sesion {
 
 const CLAVE = 'academia.sesion';
 
-/** Sesión JWT del estudiante/administrador + flujo de login con 2FA (TOTP). */
+/** Sesión JWT del estudiante/administrador + flujo de login con 2FA (código de 6 dígitos por correo). */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -36,12 +36,12 @@ export class AuthService {
     return this.http.post<Usuario>(`${this.api}/registro`, req);
   }
 
-  /** Paso 1. Si el usuario tiene 2FA, responde { requiere2fa: true, tokenTemporal }. */
+  /** Paso 1. Si el usuario tiene 2FA, el servidor envía el código al correo y responde { requiere2fa: true, tokenTemporal }. */
   login(req: LoginRequest) {
     return this.http.post<LoginResponse>(`${this.api}/login`, req).pipe(tap((r) => this.iniciarSesion(r)));
   }
 
-  /** Paso 2 (solo con 2FA): token temporal (5 min) + código de 6 dígitos. */
+  /** Paso 2 (solo con 2FA): token temporal (5 min) + código de 6 dígitos recibido por correo. */
   verificar2fa(tokenTemporal: string, codigo: string) {
     return this.http
       .post<LoginResponse>(`${this.api}/2fa/verificar`, { tokenTemporal, codigo })
@@ -52,17 +52,18 @@ export class AuthService {
     return this.http.get<Usuario>(`${this.api}/me`).pipe(tap((u) => this.actualizarUsuario(u)));
   }
 
-  /* ---------- gestión de 2FA ---------- */
-  configurar2fa() {
-    return this.http.post<Configurar2faResponse>(`${this.api}/2fa/configurar`, {});
+  /** Reenvía el código al correo (el servidor exige unos segundos entre envíos). Devuelve un token temporal nuevo. */
+  reenviar2fa(tokenTemporal: string) {
+    return this.http.post<LoginResponse>(`${this.api}/2fa/reenviar`, { tokenTemporal });
   }
 
-  activar2fa(codigo: string) {
-    return this.http.post<Usuario>(`${this.api}/2fa/activar`, { codigo }).pipe(tap((u) => this.actualizarUsuario(u)));
+  /* ---------- gestión de 2FA (usuario autenticado) ---------- */
+  activar2fa() {
+    return this.http.post<Usuario>(`${this.api}/2fa/activar`, {}).pipe(tap((u) => this.actualizarUsuario(u)));
   }
 
-  desactivar2fa(codigo: string) {
-    return this.http.post<Usuario>(`${this.api}/2fa/desactivar`, { codigo }).pipe(tap((u) => this.actualizarUsuario(u)));
+  desactivar2fa() {
+    return this.http.post<Usuario>(`${this.api}/2fa/desactivar`, {}).pipe(tap((u) => this.actualizarUsuario(u)));
   }
 
   /* ---------- sesión ---------- */

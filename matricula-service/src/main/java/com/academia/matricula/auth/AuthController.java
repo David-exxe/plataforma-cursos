@@ -38,18 +38,18 @@ public class AuthController {
         return auth.perfil(Long.valueOf(jwt.getSubject()));
     }
 
-    @PostMapping("/2fa/configurar")
-    public Configurar2faResponse configurar(@AuthenticationPrincipal Jwt jwt) {
-        return auth.configurar2fa(Long.valueOf(jwt.getSubject()));
+    @PostMapping("/2fa/reenviar")
+    public LoginResponse reenviar2fa(@Valid @RequestBody Reenviar2faRequest r) {
+        return auth.reenviar2fa(r);
     }
 
     @PostMapping("/2fa/activar")
-    public UsuarioDto activar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CodigoRequest r) {
-        return auth.activar2fa(Long.valueOf(jwt.getSubject()), r.codigo());
+    public UsuarioDto activar(@AuthenticationPrincipal Jwt jwt) {
+        return auth.activar2fa(Long.valueOf(jwt.getSubject()));
     }
 
     @PostMapping("/2fa/desactivar")
-    public UsuarioDto desactivar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CodigoRequest r) {
-        return auth.desactivar2fa(Long.valueOf(jwt.getSubject()), r.codigo());
+    public UsuarioDto desactivar(@AuthenticationPrincipal Jwt jwt) {
+        return auth.desactivar2fa(Long.valueOf(jwt.getSubject()));
     }
 }

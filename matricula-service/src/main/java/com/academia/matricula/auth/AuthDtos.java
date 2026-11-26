@@ -20,24 +20,25 @@ public final class AuthDtos {
 
     public record Verificar2faRequest(@NotBlank String tokenTemporal, @NotBlank @Pattern(regexp = "^\\d{6}$") String codigo) {}
 
-    public record CodigoRequest(@NotBlank @Pattern(regexp = "^\\d{6}$") String codigo) {}
+    public record Reenviar2faRequest(@NotBlank String tokenTemporal) {}
 
     public record UsuarioDto(Long id, String nombre, String email, String telefono, String rol, boolean dosFactores) {
         public static UsuarioDto de(Usuario u) {
-            return new UsuarioDto(u.getId(), u.getNombre(), u.getEmail(), u.getTelefono(), u.getRol().name(), u.isTotpHabilitado());
+            return new UsuarioDto(u.getId(), u.getNombre(), u.getEmail(), u.getTelefono(), u.getRol().name(), u.isTotpActivo());
         }
     }
 
-    /** Si requiere2fa = true, el front debe pedir el codigo y llamar a /api/auth/2fa/verificar. */
+    /**
+     * Si requiere2fa = true, el codigo ya fue enviado al correo: el front debe pedirlo y llamar a
+     * /api/auth/2fa/verificar (o a /api/auth/2fa/reenviar). correoEnmascarado solo viene en ese caso.
+     */
     public record LoginResponse(boolean requiere2fa, String accessToken, String tokenTemporal,
-                                String tipo, long expiraEnSegundos, UsuarioDto usuario) {
+                                String tipo, long expiraEnSegundos, UsuarioDto usuario, String correoEnmascarado) {
         public static LoginResponse completo(String token, long exp, UsuarioDto u) {
-            return new LoginResponse(false, token, null, "Bearer", exp, u);
+            return new LoginResponse(false, token, null, "Bearer", exp, u, null);
         }
-        public static LoginResponse pendiente2fa(String temporal, long exp) {
-            return new LoginResponse(true, null, temporal, null, exp, null);
+        public static LoginResponse pendiente2fa(String temporal, long exp, String correoEnmascarado) {
+            return new LoginResponse(true, null, temporal, null, exp, null, correoEnmascarado);
         }
     }
-
-    public record Configurar2faResponse(String secreto, String otpauthUri) {}
 }

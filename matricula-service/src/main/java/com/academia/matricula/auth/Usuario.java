@@ -21,9 +21,13 @@ public class Usuario {
     private String passwordHash;
     @Enumerated(EnumType.STRING)
     private Rol rol;
-    private String totpSecretoCifrado;
-    private boolean totpHabilitado;
-    private Long totpUltimoPaso;
+    /** 2FA activo: al iniciar sesion se envia un codigo de 6 digitos al correo del usuario. */
+    private boolean totpActivo;
+    /** Codigo 2FA vigente (solo el hash), su vencimiento, intentos fallidos y ultimo envio. */
+    private String codigoHash;
+    private Instant codigoExpiraEn;
+    private int codigoIntentos;
+    private Instant codigoEnviadoEn;
     private int intentosFallidos;
     private Instant bloqueadoHasta;
     private Instant creadoEn = Instant.now();

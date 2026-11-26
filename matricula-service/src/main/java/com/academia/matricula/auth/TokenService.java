@@ -45,7 +45,7 @@ public class TokenService {
                 .claim("nombre", u.getNombre())
                 .claim("telefono", u.getTelefono())      // lo usa el chat web del bot
                 .claim("roles", List.of(u.getRol().name()))
-                .claim("mfa", u.isTotpHabilitado())
+                .claim("mfa", u.isTotpActivo())
                 .build();
         return firmar(claims);
     }

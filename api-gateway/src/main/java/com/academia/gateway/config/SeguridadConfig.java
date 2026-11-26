@@ -65,8 +65,8 @@ public class SeguridadConfig {
                         // Estado del sistema (publico) y respuestas de respaldo del circuit breaker
                         .pathMatchers(HttpMethod.GET, "/api/estado", "/api/mi-ip").permitAll()
                         .pathMatchers("/fallback/**").permitAll()
-                        // Publico: registro, login y segundo paso del 2FA
-                        .pathMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/login", "/api/auth/2fa/verificar").permitAll()
+                        // Publico: registro, login y segundo paso del 2FA (verificar / reenviar codigo)
+                        .pathMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/login", "/api/auth/2fa/verificar", "/api/auth/2fa/reenviar").permitAll()
                         // Catalogo publico
                         .pathMatchers(HttpMethod.GET, "/api/cursos", "/api/cursos/**").permitAll()
                         // Webhooks: se protegen con firma HMAC dentro de cada servicio
