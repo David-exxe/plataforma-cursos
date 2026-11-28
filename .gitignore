@@ -3,3 +3,11 @@ target/
 .idea/
 *.iml
 .vscode/
+node_modules/
+frontend/dist/
+frontend/.angular/
+comprobante-demo.pdf
+
+# Volcados de la JVM al caerse
+hs_err_pid*.log
+replay_pid*.log
