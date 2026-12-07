@@ -15,8 +15,13 @@ export interface Usuario {
   email: string;
   telefono: string;
   rol: Rol;
+  /** true si tiene activa la verificación en dos pasos (por app o por correo). */
   dosFactores: boolean;
+  /** De dónde sale el código: app autenticadora o correo. null si no tiene 2FA. */
+  metodo2fa?: Metodo2fa | null;
 }
+
+export type Metodo2fa = 'APP' | 'CORREO';
 
 export interface RegistroRequest {
   nombre: string;
@@ -39,6 +44,16 @@ export interface LoginResponse {
   tipo: string | null;
   expiraEnSegundos: number;
   usuario: Usuario | null;
+  /** Solo cuando requiere2fa: método del código y correo enmascarado (si es CORREO). */
+  metodo2fa?: Metodo2fa | null;
+  destino?: string | null;
+}
+
+/** Respuesta al pedir un código por correo desde "Mi cuenta". */
+export interface CodigoEnviadoResponse {
+  destino: string;
+  minutosValidez: number;
+  segundosParaReenviar: number;
 }
 
 export interface Configurar2faResponse {

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -9,6 +9,20 @@ import { rutaInternaSegura } from '../../core/util/texto';
 import { AuthLayoutComponent } from '../../shared/auth-layout.component';
 import { Validadores, aplicarErroresServidor, errorDeCampo } from '../../shared/forms';
 import { IconComponent } from '../../shared/icon.component';
+
+/** Puntaje 0–4 de la contraseña: longitud, mayúsculas+minúsculas, números y símbolos. Solo orienta; el backend valida. */
+export function fuerzaClave(clave: string): number {
+  if (!clave) return 0;
+  let p = 0;
+  if (clave.length >= 8) p++;
+  if (clave.length >= 12) p++;
+  if (/[a-z]/.test(clave) && /[A-Z]/.test(clave)) p++;
+  if (/\d/.test(clave) && /[^A-Za-z0-9]/.test(clave)) p++;
+  if (clave.length < 8 || !/\d/.test(clave) || !/[A-Za-z]/.test(clave)) p = Math.min(p, 1);
+  return Math.min(4, Math.max(1, p));
+}
+
+const NIVELES = ['', 'Débil', 'Aceptable', 'Buena', 'Muy segura'];
 
 const coinciden = (g: AbstractControl): ValidationErrors | null =>
   g.get('password')?.value === g.get('confirmar')?.value ? null : { noCoincide: true };
@@ -52,7 +66,13 @@ const coinciden = (g: AbstractControl): ValidationErrors | null =>
           <div class="field">
             <label for="password">Contraseña</label>
             <input id="password" [type]="verClave() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" [class.invalid]="!!err('password')" />
-            @if (err('password'); as m) { <span class="error-msg">{{ m }}</span> } @else { <span class="hint">Mínimo 8 caracteres, con letras y números.</span> }
+            @if (fuerza() > 0) {
+              <div class="fuerza" [attr.data-nivel]="fuerza()" aria-live="polite">
+                <span class="fuerza-barras" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span class="fuerza-texto">{{ nivel() }}</span>
+              </div>
+            }
+            @if (err('password'); as m) { <span class="error-msg">{{ m }}</span> } @else { <span class="hint">Mínimo 8 caracteres, con letras y números. Más larga y con símbolos, mejor.</span> }
           </div>
           <div class="field">
             <label for="confirmar">Repite la contraseña</label>
@@ -93,6 +113,13 @@ export class RegistroComponent {
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly verClave = signal(false);
+  protected readonly fuerza = signal(0);
+  protected readonly nivel = computed(() => NIVELES[this.fuerza()]);
+
+  constructor() {
+    const sub = this.form.controls.password.valueChanges.subscribe((v: string) => this.fuerza.set(fuerzaClave(v)));
+    inject(DestroyRef).onDestroy(() => sub.unsubscribe());
+  }
 
   protected err(campo: string): string | null {
     return errorDeCampo(this.form, campo);

@@ -30,8 +30,19 @@ const TRADUCCIONES: Record<string, string> = {
   'Cuenta bloqueada temporalmente por intentos fallidos':
     'Tu cuenta está bloqueada temporalmente por demasiados intentos fallidos. Inténtalo de nuevo en 15 minutos.',
   'El correo ya esta registrado': 'Este correo ya está registrado. Prueba iniciando sesión.',
-  'Codigo 2FA incorrecto': 'El código es incorrecto. Revisa tu app autenticadora e inténtalo de nuevo.',
-  'Codigo incorrecto': 'El código es incorrecto. Revisa tu app autenticadora e inténtalo de nuevo.',
+  'Codigo 2FA incorrecto': 'El código es incorrecto. Revísalo e inténtalo de nuevo.',
+  'Codigo incorrecto': 'El código es incorrecto. Revísalo e inténtalo de nuevo.',
+  'El codigo vencio. Pide uno nuevo': 'El código venció. Pide uno nuevo.',
+  'Demasiados intentos con este codigo. Pide uno nuevo': 'Ingresaste varios códigos incorrectos. Pide uno nuevo.',
+  'No pudimos enviar el codigo a tu correo. Intenta de nuevo en unos minutos':
+    'No pudimos enviar el código a tu correo. Inténtalo de nuevo en unos minutos.',
+  'Tu cuenta no usa codigo por correo': 'Tu cuenta no usa código por correo.',
+  'El codigo por correo ya esta activo': 'La verificación por correo ya está activa.',
+  'El codigo por correo no esta activo': 'La verificación por correo no está activa.',
+  'Ya usas la app autenticadora. Desactivala antes de cambiar al codigo por correo':
+    'Ya usas la app autenticadora. Desactívala antes de cambiar al código por correo.',
+  'Ya usas el codigo por correo. Desactivalo antes de cambiar a la app autenticadora':
+    'Ya usas el código por correo. Desactívalo antes de cambiar a la app autenticadora.',
   'Token temporal invalido o expirado. Inicia sesion de nuevo': 'El tiempo para ingresar el código venció. Inicia sesión de nuevo.',
   'El usuario no tiene 2FA activo': 'Este usuario no tiene la verificación en dos pasos activa.',
   'El 2FA ya esta activo. Desactivalo primero': 'La verificación en dos pasos ya está activa.',
@@ -78,6 +89,7 @@ const TRADUCCIONES: Record<string, string> = {
 /** Mensajes del backend que incluyen datos variables (nombre del parámetro, servicio, etc.). */
 const PATRONES: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^El valor '(.*)' no es valido para el parametro '(.+)'$/, (m) => `El valor "${m[1]}" no es válido para ${m[2]}.`],
+  [/^Espera (\d+) segundos antes de pedir otro codigo$/, (m) => `Espera ${m[1]} segundos antes de pedir otro código.`],
   [/^Falta el parametro obligatorio '(.+)'$/, (m) => `Falta un dato obligatorio: ${m[1]}.`],
   [/^El metodo \w+ no esta permitido en esta ruta$/, () => 'Esta acción no está disponible.'],
   [
@@ -133,6 +145,8 @@ export function construirError(estado: number, c: ErrorApi | null): ApiError {
     case 413:
       return error('El archivo o los datos enviados son demasiado grandes.', 'validacion');
     case 429:
+      // 429 propio del backend (espera entre reenvíos de código): no es un bloqueo de IP
+      if (msg?.startsWith('Espera ')) return error(traducir(msg, msg), 'validacion');
       return error('Hiciste demasiadas solicitudes seguidas. Tu conexión quedó bloqueada unos minutos.', 'ip-bloqueada', {
         hasta: c?.hasta ?? null,
       });

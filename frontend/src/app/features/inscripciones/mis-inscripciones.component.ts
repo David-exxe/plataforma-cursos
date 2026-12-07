@@ -10,6 +10,7 @@ import { InscripcionesService } from '../../core/services/inscripciones.service'
 import { PagosService } from '../../core/services/pagos.service';
 import { ToastService } from '../../core/services/toast.service';
 import { tiempoRestante } from '../../core/util/fechas';
+import { portadaUrl } from '../../core/util/portadas';
 import { esUrlHttp } from '../../core/util/texto';
 import { EstadoComponent } from '../../shared/estado.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -53,7 +54,10 @@ type Filtro = 'todas' | 'pendientes' | 'pagadas' | 'otras';
 
         <div class="stack">
           @for (i of visibles(); track i.id) {
-            <article class="insc card" [class.nueva]="i.id === nuevaId">
+            <article class="insc card" [class.nueva]="i.id === nuevaId" [class.apagada]="i.estado === 'VENCIDA' || i.estado === 'CANCELADA'">
+              <a class="insc-portada" [routerLink]="['/cursos', i.cursoId]" tabindex="-1" aria-hidden="true">
+                <img [src]="portada(i)" alt="" loading="lazy" width="640" height="360" />
+              </a>
               <div class="insc-top">
                 <h2 class="insc-titulo"><a [routerLink]="['/cursos', i.cursoId]">{{ i.curso }}</a></h2>
                 <app-estado tipo="inscripcion" [valor]="i.estado" />
@@ -260,5 +264,9 @@ export class MisInscripcionesComponent {
 
   private reemplazar(n: Inscripcion): void {
     this.lista.update((l) => l.map((x) => (x.id === n.id ? n : x)));
+  }
+
+  protected portada(i: Inscripcion): string {
+    return portadaUrl({ nombre: i.curso, modalidad: i.modalidad });
   }
 }

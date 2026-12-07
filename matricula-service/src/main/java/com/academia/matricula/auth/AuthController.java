@@ -33,6 +33,27 @@ public class AuthController {
         return auth.verificar2fa(r);
     }
 
+    /** Público: reenvía el código por correo durante el login (requiere el token temporal). */
+    @PostMapping("/2fa/reenviar")
+    public LoginResponse reenviar2fa(@Valid @RequestBody TokenTemporalRequest r) {
+        return auth.reenviar2fa(r);
+    }
+
+    @PostMapping("/2fa/correo/enviar")
+    public CodigoEnviadoResponse enviarCodigoCorreo(@AuthenticationPrincipal Jwt jwt) {
+        return auth.enviarCodigoCorreo(Long.valueOf(jwt.getSubject()));
+    }
+
+    @PostMapping("/2fa/correo/activar")
+    public UsuarioDto activarCorreo(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CodigoRequest r) {
+        return auth.activarCorreo2fa(Long.valueOf(jwt.getSubject()), r.codigo());
+    }
+
+    @PostMapping("/2fa/correo/desactivar")
+    public UsuarioDto desactivarCorreo(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CodigoRequest r) {
+        return auth.desactivarCorreo2fa(Long.valueOf(jwt.getSubject()), r.codigo());
+    }
+
     @GetMapping("/me")
     public UsuarioDto me(@AuthenticationPrincipal Jwt jwt) {
         return auth.perfil(Long.valueOf(jwt.getSubject()));

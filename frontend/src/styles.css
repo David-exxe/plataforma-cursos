@@ -549,3 +549,79 @@ app-admin-shell { display: block; }
   .estudiante-cursos li { grid-template-columns: auto minmax(0, 1fr) auto; }
   .estudiante-cursos li .num { display: none; }
 }
+
+/* ==========================================================================
+   Verificación en dos pasos (login + Mi cuenta)
+   ========================================================================== */
+.login-pasos { display: flex; gap: .5rem; margin: -.25rem 0 0; padding: 0; list-style: none; }
+.login-pasos li { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .75rem .3rem .3rem; border-radius: 999px; background: var(--line-2); color: var(--ink-3); font-size: .84rem; font-weight: 600; }
+.login-pasos li.activo { background: var(--teal-50); color: var(--teal-700); }
+.login-pasos li.hecho { background: var(--ok-50); color: var(--ok); }
+.login-paso-num { display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: var(--paper); font-size: .78rem; }
+.login-pasos li.activo .login-paso-num { background: var(--teal); color: #fff; }
+.login-pasos li.hecho .login-paso-num { background: var(--ok); color: #fff; }
+
+.metodo-2fa { display: flex; gap: .9rem; align-items: flex-start; padding: 1rem; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); }
+.metodo-2fa strong { display: block; margin-bottom: .15rem; }
+.metodo-2fa p { color: var(--ink-2); font-size: .92rem; }
+.metodo-2fa-icono { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; background: var(--teal-50); color: var(--teal-700); }
+.metodo-correo .metodo-2fa-icono { background: var(--sol-50); color: var(--warn); }
+.destino { font-family: var(--font-mono); font-size: .9em; font-weight: 600; color: var(--ink); white-space: nowrap; }
+
+.btn-link { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; padding: .4rem .2rem; border: 0; background: none; color: var(--teal); font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; }
+.btn-link:hover { color: var(--teal-700); text-decoration: underline; text-underline-offset: 3px; }
+.btn-link:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 6px; }
+.aviso-mayus { display: inline-flex; align-items: center; gap: .3rem; color: var(--warn); font-weight: 600; }
+
+/* Mi cuenta */
+.page-estrecha > .card + .card { margin-top: 1rem; }
+.perfil { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1rem 1.1rem; }
+.perfil-avatar { display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border-radius: 50%; background: var(--ink); color: var(--sol); font: 800 1.25rem var(--font-display); letter-spacing: .02em; }
+.perfil-texto h2 { font-size: 1.3rem; }
+.perfil-datos { grid-column: 1 / -1; border-top: 1px solid var(--line-2); }
+.seguridad-escudo { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 12px; background: var(--line-2); color: var(--ink-3); }
+.seguridad-escudo.on { background: var(--ok-50); color: var(--ok); }
+.metodos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .9rem; }
+.metodo { display: flex; flex-direction: column; align-items: flex-start; gap: .7rem; padding: 1.1rem; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); transition: border-color .15s, box-shadow .15s; }
+.metodo:hover { border-color: #b7cbcb; }
+.metodo > .btn { margin-top: auto; }
+.metodo.en-uso { border-color: var(--ok); box-shadow: 0 0 0 3px var(--ok-50); }
+.metodo-cabeza { display: flex; align-items: center; gap: .6rem; width: 100%; }
+.metodo-cabeza h3 { flex: 1; font-size: 1.02rem; }
+.metodo-icono { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 10px; background: var(--teal-50); color: var(--teal-700); }
+.metodo.en-uso .chip { background: var(--ok-50); color: var(--ok); }
+.chip-sol { background: var(--sol-50); color: var(--warn); }
+.chip-neutro-txt { background: var(--line-2); color: var(--ink-2); }
+.consejos { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: .93rem; }
+.consejos li { display: flex; gap: .6rem; align-items: flex-start; }
+.consejos app-icon { flex: none; margin-top: .2rem; color: var(--teal); }
+@media (max-width: 560px) {
+  .login-pasos li { font-size: .8rem; }
+  .metodo-2fa { padding: .85rem; }
+}
+
+/* Mis inscripciones: portada del curso a la izquierda */
+.insc { grid-template-columns: 168px minmax(0, 1fr); column-gap: 1.25rem; }
+.insc > :not(.insc-portada) { grid-column: 2; }
+.insc-portada { grid-column: 1; grid-row: 1 / span 3; align-self: start; display: block; overflow: hidden; border-radius: var(--r-md); background: var(--line-2); aspect-ratio: 16 / 10; }
+.insc-portada img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
+.insc-portada:hover img { transform: scale(1.04); }
+.insc.apagada .insc-portada img { filter: grayscale(.9); opacity: .7; }
+@media (max-width: 640px) {
+  .insc { grid-template-columns: 1fr; }
+  .insc > :not(.insc-portada) { grid-column: 1; }
+  .insc-portada { grid-row: auto; aspect-ratio: 16 / 7; }
+}
+
+/* Medidor de fuerza de contraseña (registro) */
+.fuerza { display: flex; align-items: center; gap: .6rem; --c: var(--bad); }
+.fuerza[data-nivel="2"] { --c: var(--warn); }
+.fuerza[data-nivel="3"] { --c: var(--teal); }
+.fuerza[data-nivel="4"] { --c: var(--ok); }
+.fuerza-barras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; flex: 1; max-width: 220px; }
+.fuerza-barras i { height: 6px; border-radius: 3px; background: var(--line); transition: background .2s; }
+.fuerza[data-nivel="1"] i:nth-child(-n+1),
+.fuerza[data-nivel="2"] i:nth-child(-n+2),
+.fuerza[data-nivel="3"] i:nth-child(-n+3),
+.fuerza[data-nivel="4"] i { background: var(--c); }
+.fuerza-texto { color: var(--c); font-size: .82rem; font-weight: 700; }

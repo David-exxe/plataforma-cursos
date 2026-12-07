@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Configurar2faResponse, LoginRequest, LoginResponse, RegistroRequest, Usuario } from '../models';
+import { CodigoEnviadoResponse, Configurar2faResponse, LoginRequest, LoginResponse, RegistroRequest, Usuario } from '../models';
 
 interface Sesion {
   token: string;
@@ -13,7 +13,7 @@ interface Sesion {
 
 const CLAVE = 'academia.sesion';
 
-/** Sesión JWT del estudiante/administrador + flujo de login con 2FA (TOTP). */
+/** Sesión JWT del estudiante/administrador + flujo de login con 2FA (app autenticadora o código por correo). */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -48,6 +48,11 @@ export class AuthService {
       .pipe(tap((r) => this.iniciarSesion(r)));
   }
 
+  /** Paso 2 con código por correo: reenvía el código y devuelve un token temporal nuevo (5 min). */
+  reenviar2fa(tokenTemporal: string) {
+    return this.http.post<LoginResponse>(`${this.api}/2fa/reenviar`, { tokenTemporal });
+  }
+
   perfil() {
     return this.http.get<Usuario>(`${this.api}/me`).pipe(tap((u) => this.actualizarUsuario(u)));
   }
@@ -63,6 +68,20 @@ export class AuthService {
 
   desactivar2fa(codigo: string) {
     return this.http.post<Usuario>(`${this.api}/2fa/desactivar`, { codigo }).pipe(tap((u) => this.actualizarUsuario(u)));
+  }
+
+  /* ---------- 2FA por correo ---------- */
+  /** Envía un código al correo (sirve tanto para activar como para desactivar). */
+  enviarCodigoCorreo() {
+    return this.http.post<CodigoEnviadoResponse>(`${this.api}/2fa/correo/enviar`, {});
+  }
+
+  activarCorreo2fa(codigo: string) {
+    return this.http.post<Usuario>(`${this.api}/2fa/correo/activar`, { codigo }).pipe(tap((u) => this.actualizarUsuario(u)));
+  }
+
+  desactivarCorreo2fa(codigo: string) {
+    return this.http.post<Usuario>(`${this.api}/2fa/correo/desactivar`, { codigo }).pipe(tap((u) => this.actualizarUsuario(u)));
   }
 
   /* ---------- sesión ---------- */

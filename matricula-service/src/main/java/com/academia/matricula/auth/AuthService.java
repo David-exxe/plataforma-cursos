@@ -29,11 +29,12 @@ public class AuthService {
     private final TotpService totp;
     private final CifradoService cifrado;
     private final JwtDecoder decoder2fa;
+    private final CodigoCorreoService codigoCorreo;
     private final int maxIntentos;
     private final int minutosBloqueo;
 
     public AuthService(UsuarioRepository usuarios, PasswordEncoder encoder, TokenService tokens, TotpService totp,
-                       CifradoService cifrado, @Qualifier("jwtDecoder2fa") JwtDecoder decoder2fa,
+                       CifradoService cifrado, @Qualifier("jwtDecoder2fa") JwtDecoder decoder2fa, CodigoCorreoService codigoCorreo,
                        @Value("${seguridad.max-intentos-login}") int maxIntentos,
                        @Value("${seguridad.minutos-bloqueo-cuenta}") int minutosBloqueo) {
         this.usuarios = usuarios;
@@ -42,6 +43,7 @@ public class AuthService {
         this.totp = totp;
         this.cifrado = cifrado;
         this.decoder2fa = decoder2fa;
+        this.codigoCorreo = codigoCorreo;
         this.maxIntentos = maxIntentos;
         this.minutosBloqueo = minutosBloqueo;
     }
@@ -80,35 +82,101 @@ public class AuthService {
         u.setBloqueadoHasta(null);
 
         if (u.isTotpHabilitado()) {
-            return LoginResponse.pendiente2fa(tokens.tokenTemporal2fa(u), tokens.segundos2fa());
+            return LoginResponse.pendiente2fa(tokens.tokenTemporal2fa(u), tokens.segundos2fa(), "APP", null);
+        }
+        if (u.isCorreo2faHabilitado()) {
+            codigoCorreo.enviar(u, CodigoCorreoService.Motivo.LOGIN, false);
+            return LoginResponse.pendiente2fa(tokens.tokenTemporal2fa(u), tokens.segundos2fa(), "CORREO",
+                    CodigoCorreoService.enmascarar(u.getEmail()));
         }
         return LoginResponse.completo(tokens.tokenAcceso(u), tokens.segundosAcceso(), UsuarioDto.de(u));
     }
 
-    /** Paso 2 del login: token temporal + codigo de la app autenticadora. */
+    /** Paso 2 del login: token temporal + codigo (de la app autenticadora o del correo). */
     @Transactional(noRollbackFor = ApiException.class)
     public LoginResponse verificar2fa(Verificar2faRequest r) {
+        Usuario u = usuarioDelTokenTemporal(r.tokenTemporal());
+        if (!u.isDosPasosActivo()) throw ApiException.invalido("El usuario no tiene 2FA activo");
+
+        if (u.isTotpHabilitado()) {
+            long paso = totp.verificar(cifrado.descifrar(u.getTotpSecretoCifrado()), r.codigo(), u.getTotpUltimoPaso());
+            if (paso < 0) {
+                registrarFallo(u);
+                throw ApiException.noAutorizado("Codigo 2FA incorrecto");
+            }
+            u.setTotpUltimoPaso(paso);
+        } else if (!codigoCorreo.verificar(u, r.codigo())) {
+            registrarFallo(u);
+            throw ApiException.noAutorizado("Codigo 2FA incorrecto");
+        }
+        u.setIntentosFallidos(0);
+        return LoginResponse.completo(tokens.tokenAcceso(u), tokens.segundosAcceso(), UsuarioDto.de(u));
+    }
+
+    /**
+     * Reenvía el código por correo durante el login (respetando la espera de 60 s) y entrega un token
+     * temporal nuevo, para que el usuario vuelva a tener 5 minutos completos.
+     */
+    @Transactional(noRollbackFor = ApiException.class)
+    public LoginResponse reenviar2fa(TokenTemporalRequest r) {
+        Usuario u = usuarioDelTokenTemporal(r.tokenTemporal());
+        if (!u.isCorreo2faHabilitado()) throw ApiException.invalido("Tu cuenta no usa codigo por correo");
+        codigoCorreo.enviar(u, CodigoCorreoService.Motivo.LOGIN, true);
+        return LoginResponse.pendiente2fa(tokens.tokenTemporal2fa(u), tokens.segundos2fa(), "CORREO",
+                CodigoCorreoService.enmascarar(u.getEmail()));
+    }
+
+    /* ---------- 2FA por correo: activar / desactivar desde "Mi cuenta" ---------- */
+
+    /** Envía un código al correo del usuario para confirmar la activación o desactivación. */
+    @Transactional(noRollbackFor = ApiException.class)
+    public CodigoEnviadoResponse enviarCodigoCorreo(Long usuarioId) {
+        Usuario u = obtener(usuarioId);
+        if (u.isTotpHabilitado()) {
+            throw ApiException.conflicto("Ya usas la app autenticadora. Desactivala antes de cambiar al codigo por correo");
+        }
+        codigoCorreo.enviar(u, u.isCorreo2faHabilitado()
+                ? CodigoCorreoService.Motivo.DESACTIVAR : CodigoCorreoService.Motivo.ACTIVAR, true);
+        return new CodigoEnviadoResponse(CodigoCorreoService.enmascarar(u.getEmail()),
+                CodigoCorreoService.MINUTOS_VALIDEZ, CodigoCorreoService.SEGUNDOS_REENVIO);
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public UsuarioDto activarCorreo2fa(Long usuarioId, String codigo) {
+        Usuario u = obtener(usuarioId);
+        if (u.isTotpHabilitado()) {
+            throw ApiException.conflicto("Ya usas la app autenticadora. Desactivala antes de cambiar al codigo por correo");
+        }
+        if (u.isCorreo2faHabilitado()) throw ApiException.conflicto("El codigo por correo ya esta activo");
+        if (!codigoCorreo.verificar(u, codigo)) throw ApiException.invalido("Codigo incorrecto");
+        u.setCorreo2faHabilitado(true);
+        log.info("2FA por correo activado para usuario {}", u.getId());
+        return UsuarioDto.de(u);
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public UsuarioDto desactivarCorreo2fa(Long usuarioId, String codigo) {
+        Usuario u = obtener(usuarioId);
+        if (!u.isCorreo2faHabilitado()) throw ApiException.invalido("El codigo por correo no esta activo");
+        if (!codigoCorreo.verificar(u, codigo)) throw ApiException.invalido("Codigo incorrecto");
+        u.setCorreo2faHabilitado(false);
+        log.info("2FA por correo desactivado para usuario {}", u.getId());
+        return UsuarioDto.de(u);
+    }
+
+    private Usuario usuarioDelTokenTemporal(String tokenTemporal) {
         Jwt temporal;
         try {
-            temporal = decoder2fa.decode(r.tokenTemporal());
+            temporal = decoder2fa.decode(tokenTemporal);
         } catch (JwtException e) {
             throw ApiException.noAutorizado("Token temporal invalido o expirado. Inicia sesion de nuevo");
         }
         Usuario u = usuarios.findById(Long.valueOf(temporal.getSubject()))
                 .orElseThrow(() -> ApiException.noAutorizado("Usuario no encontrado"));
-        if (!u.isTotpHabilitado()) throw ApiException.invalido("El usuario no tiene 2FA activo");
         if (u.getBloqueadoHasta() != null && u.getBloqueadoHasta().isAfter(Instant.now())) {
             throw ApiException.noAutorizado("Cuenta bloqueada temporalmente por intentos fallidos");
         }
-
-        long paso = totp.verificar(cifrado.descifrar(u.getTotpSecretoCifrado()), r.codigo(), u.getTotpUltimoPaso());
-        if (paso < 0) {
-            registrarFallo(u);
-            throw ApiException.noAutorizado("Codigo 2FA incorrecto");
-        }
-        u.setTotpUltimoPaso(paso);
-        u.setIntentosFallidos(0);
-        return LoginResponse.completo(tokens.tokenAcceso(u), tokens.segundosAcceso(), UsuarioDto.de(u));
+        return u;
     }
 
     /** Genera un secreto nuevo (aun no activo). El front muestra el otpauthUri como codigo QR. */
@@ -116,6 +184,9 @@ public class AuthService {
     public Configurar2faResponse configurar2fa(Long usuarioId) {
         Usuario u = obtener(usuarioId);
         if (u.isTotpHabilitado()) throw ApiException.conflicto("El 2FA ya esta activo. Desactivalo primero");
+        if (u.isCorreo2faHabilitado()) {
+            throw ApiException.conflicto("Ya usas el codigo por correo. Desactivalo antes de cambiar a la app autenticadora");
+        }
         String secreto = totp.generarSecreto();
         u.setTotpSecretoCifrado(cifrado.cifrar(secreto));
         u.setTotpUltimoPaso(null);
