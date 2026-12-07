@@ -271,6 +271,6 @@ export class LoginComponent {
 
   private entrar(): void {
     const destino = rutaInternaSegura(this.route.snapshot.queryParamMap.get('returnUrl'));
-    void this.router.navigateByUrl(destino ?? (this.auth.esAdmin() ? '/admin' : '/cursos'));
+    void this.router.navigateByUrl(destino ?? (this.auth.esPersonal() ? this.auth.inicioPanel() : '/cursos'));
   }
 }

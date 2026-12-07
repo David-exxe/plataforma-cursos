@@ -1,6 +1,29 @@
 /* Modelos calcados de los DTOs del backend (Java records). */
 
-export type Rol = 'ESTUDIANTE' | 'ADMIN';
+/** GESTOR = gestor de cursos ("bibliotecario" del catálogo): solo cursos e inscripciones. */
+export type Rol = 'ESTUDIANTE' | 'GESTOR' | 'ADMIN';
+
+/** Fila de "Equipo y usuarios" (GET /api/admin/usuarios). */
+export interface UsuarioAdmin {
+  id: number;
+  nombre: string;
+  email: string;
+  telefono: string;
+  rol: Rol;
+  dosFactores: boolean;
+  metodo2fa: Metodo2fa | null;
+  bloqueado: boolean;
+  bloqueadoHasta: string | null;
+  creadoEn: string;
+}
+
+export interface CrearUsuarioRequest {
+  nombre: string;
+  email: string;
+  telefono: string;
+  password: string;
+  rol: Rol;
+}
 export type Modalidad = 'ONLINE' | 'PRESENCIAL';
 export type Moneda = 'PEN' | 'USD';
 export type EstadoInscripcion = 'PENDIENTE_PAGO' | 'PAGADA' | 'VENCIDA' | 'CANCELADA';

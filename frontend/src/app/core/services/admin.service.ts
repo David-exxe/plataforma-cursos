@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { filtroEstado } from '../http/filtros';
-import { BloqueoIpRequest, IpBloqueada, Notificacion } from '../models';
+import { BloqueoIpRequest, CrearUsuarioRequest, IpBloqueada, Notificacion, Rol, UsuarioAdmin } from '../models';
 
 /** notificaciones-service: mensajes de WhatsApp enviados/fallidos. */
 @Injectable({ providedIn: 'root' })
@@ -40,5 +40,28 @@ export class IpsService {
 
   desbloquear(ip: string) {
     return this.http.delete<void>(`${this.base}/${encodeURIComponent(ip)}`);
+  }
+}
+
+/** matricula-service: equipo y usuarios (solo ADMIN). */
+@Injectable({ providedIn: 'root' })
+export class UsuariosAdminService {
+  private readonly http = inject(HttpClient);
+  private readonly base = `${environment.apiUrl}/api/admin/usuarios`;
+
+  listar() {
+    return this.http.get<UsuarioAdmin[]>(this.base);
+  }
+
+  crear(r: CrearUsuarioRequest) {
+    return this.http.post<UsuarioAdmin>(this.base, r);
+  }
+
+  cambiarRol(id: number, rol: Rol) {
+    return this.http.patch<UsuarioAdmin>(`${this.base}/${id}/rol`, { rol });
+  }
+
+  desbloquear(id: number) {
+    return this.http.post<UsuarioAdmin>(`${this.base}/${id}/desbloquear`, null);
   }
 }

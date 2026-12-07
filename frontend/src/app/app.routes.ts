@@ -1,5 +1,7 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard, guestGuard } from './core/auth/guards';
+import { AuthService } from './core/auth/auth.service';
+import { adminGuard, authGuard, guestGuard, soloAdminGuard } from './core/auth/guards';
 import { AdminShellComponent } from './layout/admin-shell.component';
 import { PublicShellComponent } from './layout/public-shell.component';
 
@@ -24,25 +26,28 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/registro.component').then((m) => m.RegistroComponent),
   },
 
-  // Panel de administración (rol ADMIN)
+  // Panel: ADMIN ve todo; GESTOR (gestor de cursos) solo Cursos e Inscripciones
   {
     path: 'admin',
     component: AdminShellComponent,
     canActivate: [authGuard, adminGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'resumen' },
+      { path: '', pathMatch: 'full', redirectTo: () => (inject(AuthService).esAdmin() ? 'resumen' : 'cursos') },
       {
         path: 'resumen',
+        canActivate: [soloAdminGuard],
         title: 'Resumen',
         loadComponent: () => import('./features/admin/resumen.component').then((m) => m.ResumenComponent),
       },
       {
         path: 'finanzas',
+        canActivate: [soloAdminGuard],
         title: 'Finanzas · Admin',
         loadComponent: () => import('./features/admin/finanzas.component').then((m) => m.FinanzasComponent),
       },
       {
         path: 'estudiantes',
+        canActivate: [soloAdminGuard],
         title: 'Estudiantes · Admin',
         loadComponent: () => import('./features/admin/estudiantes.component').then((m) => m.EstudiantesComponent),
       },
@@ -58,21 +63,31 @@ export const routes: Routes = [
       },
       {
         path: 'pagos',
+        canActivate: [soloAdminGuard],
         title: 'Pagos · Admin',
         loadComponent: () => import('./features/admin/admin-pagos.component').then((m) => m.AdminPagosComponent),
       },
       {
         path: 'comprobantes',
+        canActivate: [soloAdminGuard],
         title: 'Comprobantes · Admin',
         loadComponent: () => import('./features/admin/admin-comprobantes.component').then((m) => m.AdminComprobantesComponent),
       },
       {
         path: 'notificaciones',
+        canActivate: [soloAdminGuard],
         title: 'Notificaciones · Admin',
         loadComponent: () => import('./features/admin/admin-notificaciones.component').then((m) => m.AdminNotificacionesComponent),
       },
       {
+        path: 'equipo',
+        title: 'Equipo · Admin',
+        canActivate: [soloAdminGuard],
+        loadComponent: () => import('./features/admin/equipo.component').then((m) => m.EquipoComponent),
+      },
+      {
         path: 'seguridad',
+        canActivate: [soloAdminGuard],
         title: 'Seguridad · Admin',
         loadComponent: () => import('./features/admin/admin-seguridad.component').then((m) => m.AdminSeguridadComponent),
       },

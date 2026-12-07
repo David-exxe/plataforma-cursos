@@ -29,7 +29,8 @@ public class RutasConfig {
         return builder.routes()
                 .route("matricula", r -> r.path("/api/auth/**", "/api/cursos", "/api/cursos/**", "/api/inscripciones",
                                 "/api/inscripciones/**", "/api/admin/cursos", "/api/admin/cursos/**", "/api/admin/inscripciones",
-                                "/api/admin/inscripciones/**", "/api/admin/recordatorios/**")
+                                "/api/admin/inscripciones/**", "/api/admin/recordatorios/**",
+                                "/api/admin/usuarios", "/api/admin/usuarios/**")
                         .filters(f -> comunes(f, "matricula"))
                         .uri(matricula))
                 .route("pagos", r -> r.path("/api/pagos/**", "/api/admin/pagos", "/api/admin/pagos/**", "/webhooks/mercadopago")

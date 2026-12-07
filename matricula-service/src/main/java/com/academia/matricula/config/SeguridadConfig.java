@@ -57,6 +57,9 @@ public class SeguridadConfig {
                 .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/login", "/api/auth/2fa/verificar", "/api/auth/2fa/reenviar").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/cursos", "/api/cursos/**").permitAll()
                 .requestMatchers("/internal/**").permitAll()          // protegido por ClaveInternaFilter
+                // GESTOR (gestor de cursos): administra el catálogo y ve las inscripciones; nada de pagos ni seguridad
+                .requestMatchers("/api/admin/cursos", "/api/admin/cursos/**").hasAnyRole("ADMIN", "GESTOR")
+                .requestMatchers(HttpMethod.GET, "/api/admin/inscripciones").hasAnyRole("ADMIN", "GESTOR")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
             // 401/403 con cuerpo JSON en espanol (ver comun/ErroresSeguridad)

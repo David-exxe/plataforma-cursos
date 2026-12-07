@@ -72,6 +72,9 @@ public class SeguridadConfig {
                         .pathMatchers(HttpMethod.GET, "/api/cursos", "/api/cursos/**").permitAll()
                         // Webhooks: se protegen con firma HMAC dentro de cada servicio
                         .pathMatchers("/webhooks/**").permitAll()
+                        // GESTOR (gestor de cursos): catálogo + lectura de inscripciones. El resto del panel es solo ADMIN
+                        .pathMatchers("/api/admin/cursos", "/api/admin/cursos/**").hasAnyRole("ADMIN", "GESTOR")
+                        .pathMatchers(HttpMethod.GET, "/api/admin/inscripciones").hasAnyRole("ADMIN", "GESTOR")
                         .pathMatchers("/api/admin/**", "/gateway/admin/**").hasRole("ADMIN")
                         .anyExchange().authenticated())
                 // 401/403 con cuerpo JSON en espanol (ver error/ErroresSeguridadGateway)

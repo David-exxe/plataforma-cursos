@@ -625,3 +625,40 @@ app-admin-shell { display: block; }
 .fuerza[data-nivel="3"] i:nth-child(-n+3),
 .fuerza[data-nivel="4"] i { background: var(--c); }
 .fuerza-texto { color: var(--c); font-size: .82rem; font-weight: 700; }
+
+/* ==========================================================================
+   Roles del panel (Administrador / Gestor de cursos) y "Equipo y usuarios"
+   ========================================================================== */
+.rol-tag { font-weight: 700; color: var(--teal-700); }
+.rol-tag.rol-gestor { color: var(--warn); }
+.roles-guia { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin: 1.25rem 0 .5rem; }
+.rol-card { display: grid; grid-template-columns: auto 1fr auto; gap: .85rem; align-items: start; padding: 1.1rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.rol-card h2 { font-size: 1rem; margin-bottom: .2rem; }
+.rol-card p { color: var(--ink-2); font-size: .88rem; }
+.rol-card-icono { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 12px; background: var(--line-2); color: var(--ink-2); }
+.rol-card-icono.rol-admin { background: var(--teal-50); color: var(--teal-700); }
+.rol-card-icono.rol-gestor { background: var(--sol-50); color: var(--warn); }
+.rol-card-n { font: 800 1.6rem/1 var(--font-display); color: var(--ink); }
+.segmentos { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); }
+.segmentos button { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .9rem; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.segmentos button .num { color: var(--ink-3); font-size: .8rem; }
+.segmentos button.activo { background: var(--ink); color: #fff; }
+.segmentos button.activo .num { color: #b9cdd2; }
+.segmentos button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.usuario-celda { display: flex; align-items: center; gap: .7rem; }
+.usuario-celda .avatar { flex: none; width: 34px; height: 34px; }
+.rol-pill, .rol-select { display: inline-block; padding: .3rem .7rem; border-radius: 999px; font-size: .85rem; font-weight: 700; background: var(--line-2); color: var(--ink-2); }
+.rol-select { width: auto; min-width: 0; min-height: 0; padding-right: 1.9rem; border: 1px solid transparent; cursor: pointer; }
+.rol-pill[data-rol="ADMIN"], .rol-select[data-rol="ADMIN"] { background: var(--teal-50); color: var(--teal-700); }
+.rol-pill[data-rol="GESTOR"], .rol-select[data-rol="GESTOR"] { background: var(--sol-50); color: var(--warn); }
+.opciones-rol { display: grid; gap: .6rem; }
+.opcion-rol { display: grid; grid-template-columns: auto auto 1fr; gap: .7rem; align-items: center; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; }
+.opcion-rol input { width: 18px; height: 18px; min-height: 0; accent-color: var(--teal); }
+.opcion-rol.elegida { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-50); }
+.opcion-rol app-icon { color: var(--teal-700); }
+fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
+@media (max-width: 640px) {
+  .segmentos { width: 100%; overflow-x: auto; }
+  .rol-card { grid-template-columns: auto 1fr; }
+  .rol-card-n { grid-column: 2; }
+}

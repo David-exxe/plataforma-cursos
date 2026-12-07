@@ -30,6 +30,9 @@ const TRADUCCIONES: Record<string, string> = {
   'Cuenta bloqueada temporalmente por intentos fallidos':
     'Tu cuenta está bloqueada temporalmente por demasiados intentos fallidos. Inténtalo de nuevo en 15 minutos.',
   'El correo ya esta registrado': 'Este correo ya está registrado. Prueba iniciando sesión.',
+  'No puedes cambiar tu propio rol': 'No puedes cambiar tu propio rol. Pídeselo a otro administrador.',
+  'Debe quedar al menos un administrador': 'Debe quedar al menos un administrador en la plataforma.',
+  'Usuario no encontrado': 'No encontramos ese usuario. Actualiza la lista.',
   'Codigo 2FA incorrecto': 'El código es incorrecto. Revísalo e inténtalo de nuevo.',
   'Codigo incorrecto': 'El código es incorrecto. Revísalo e inténtalo de nuevo.',
   'El codigo vencio. Pide uno nuevo': 'El código venció. Pide uno nuevo.',

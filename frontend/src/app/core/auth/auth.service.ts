@@ -24,6 +24,12 @@ export class AuthService {
   readonly usuario = computed(() => this._sesion()?.usuario ?? null);
   readonly autenticado = computed(() => this._sesion() !== null);
   readonly esAdmin = computed(() => this.usuario()?.rol === 'ADMIN');
+  /** Gestor de cursos: entra al panel pero solo a Cursos e Inscripciones. */
+  readonly esGestor = computed(() => this.usuario()?.rol === 'GESTOR');
+  /** Personal con acceso al panel (ADMIN o GESTOR). */
+  readonly esPersonal = computed(() => this.esAdmin() || this.esGestor());
+  /** Primera pantalla del panel según el rol. */
+  readonly inicioPanel = computed(() => (this.esAdmin() ? '/admin/resumen' : '/admin/cursos'));
   /** true cuando la sesión terminó por expiración o por un 401 (para mostrar un aviso en el login). */
   readonly sesionExpirada = signal(false);
 

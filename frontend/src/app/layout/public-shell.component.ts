@@ -19,8 +19,8 @@ import { LogoComponent } from '../shared/logo.component';
           @if (auth.autenticado()) {
             <a routerLink="/mis-inscripciones" routerLinkActive="activo" (click)="menu.set(false)">Mis inscripciones</a>
             <a routerLink="/comprobantes" routerLinkActive="activo" (click)="menu.set(false)">Comprobantes</a>
-            @if (auth.esAdmin()) {
-              <a routerLink="/admin" (click)="menu.set(false)">Panel admin</a>
+            @if (auth.esPersonal()) {
+              <a [routerLink]="auth.inicioPanel()" (click)="menu.set(false)">{{ auth.esAdmin() ? 'Panel admin' : 'Gestión de cursos' }}</a>
             }
           }
           <span class="spacer"></span>
